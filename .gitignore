@@ -4,3 +4,8 @@ contents.json
 dy_*
 out.tmp
 *.tmp
+preview*.png
+.debug.html
+.check.mjs
+CON
+tree*.html

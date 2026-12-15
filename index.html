@@ -4,9 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grand Luxury Tree — Atelier Edition</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./vendor/fonts/fonts.css">
     <style>
         :root {
             --gold-bright: #fff1c2;
@@ -398,14 +396,33 @@
             .legend-items { display: none; }
             #webcam-wrapper { width: 124px; height: 93px; bottom: 14px; right: 14px; }
         }
+
+        @media (max-width: 520px) {
+            #ui-layer {
+                padding: 18px 10px calc(14px + env(safe-area-inset-bottom));
+            }
+            .header { gap: 6px; max-width: 100%; }
+            .subtitle-eyebrow { font-size: 8px; letter-spacing: 2.5px; }
+            h1 { font-size: 24px; letter-spacing: 4px; }
+            .dock {
+                max-width: calc(100vw - 20px);
+                justify-content: center;
+                padding: 8px 8px;
+                gap: 5px;
+            }
+            .pill-btn { font-size: 9.5px; padding: 6px 9px; letter-spacing: 0.6px; }
+            .meta-row { gap: 8px; font-size: 10px; letter-spacing: 1px; max-width: 100%; }
+            .gesture-status { max-width: 100%; white-space: normal; text-align: left; }
+            #toast { top: 92px; max-width: calc(100vw - 32px); text-align: center; }
+        }
     </style>
 
     <script type="importmap">
         {
             "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-                "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm"
+                "three": "./vendor/three.module.js",
+                "three/addons/": "./vendor/jsm/",
+                "@mediapipe/tasks-vision": "./vendor/mediapipe/vision_bundle.mjs"
             }
         }
     </script>
@@ -488,6 +505,8 @@
         /* PRESET_PHOTOS_END */
 
         // --- CONFIGURATION ---
+        const MAX_DPR = window.matchMedia('(max-width: 768px)').matches ? 1.25 : 2;
+
         const CONFIG = {
             colors: {
                 bg: 0x030605,
@@ -655,7 +674,7 @@
                 powerPreference: 'high-performance'
             });
             renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR));
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.05;
             renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1564,7 +1583,7 @@
                     uTime: { value: 0 },
                     uMorph: { value: 0 },      // 0 = TREE, 1 = SCATTER/FOCUS
                     uFocusDim: { value: 1.0 },
-                    uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+                    uPixelRatio: { value: Math.min(window.devicePixelRatio, MAX_DPR) },
                     uBaseSize: { value: baseSize },
                     uOpacityScale: { value: opacityScale },
                     uIsMist: { value: isMist ? 1.0 : 0.0 },
@@ -2452,7 +2471,7 @@
         // SCALE-INVARIANT MEDIAPIPE HAND GESTURE RECOGNITION (GPU + CPU Fallback)
         // =========================================================================
         async function createHandLandmarkerWithFallback(vision) {
-            const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+            const modelUrl = './vendor/hand_landmarker.task';
             const commonOpts = {
                 runningMode: 'VIDEO',
                 numHands: 1,
@@ -2487,7 +2506,7 @@
             try {
                 setGestureStatus('', '正在加载 MediaPipe 手势模型...');
                 const vision = await FilesetResolver.forVisionTasks(
-                    'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm'
+                    './vendor/mediapipe/wasm'
                 );
                 handLandmarker = await createHandLandmarkerWithFallback(vision);
 
@@ -2698,7 +2717,7 @@
                 camera.updateProjectionMatrix();
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 composer.setSize(window.innerWidth, window.innerHeight);
-                const pr = Math.min(window.devicePixelRatio, 2);
+                const pr = Math.min(window.devicePixelRatio, MAX_DPR);
                 if (garlandSystem) garlandSystem.material.uniforms.uPixelRatio.value = pr;
                 if (stardustSystem) stardustSystem.material.uniforms.uPixelRatio.value = pr;
                 if (nebulaMistSystem) nebulaMistSystem.material.uniforms.uPixelRatio.value = pr;
