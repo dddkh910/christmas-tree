@@ -1,0 +1,6 @@
+cloudflared.exe
+.gh_token
+contents.json
+dy_*
+out.tmp
+*.tmp
