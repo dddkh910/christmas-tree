@@ -508,7 +508,10 @@
         import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
         import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
         import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-        import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
+
+        // Snapshot the untouched document so exported HTML doesn't inherit runtime
+        // mutations (active mode, status text, removed loader, injected canvas).
+        const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
         // =========================================================================
         // PRESET_PHOTOS — Base64 照片预设区
@@ -2370,7 +2373,8 @@
                 showToast('请先点击「+ 上传照片」添加至少一张照片再导出');
                 return;
             }
-            const rawHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            // Use the snapshot taken before init() so the exported page starts clean.
+            const rawHtml = PRISTINE_HTML;
             const serialized = JSON.stringify(EMBEDDED_PHOTO_DATA);
             const markerRegex = /\/\* PRESET_PHOTOS_START \*\/[\s\S]*?\/\* PRESET_PHOTOS_END \*\//;
             const replacement = `/* PRESET_PHOTOS_START */\n        const PRESET_PHOTOS = ${serialized};\n        /* PRESET_PHOTOS_END */`;
@@ -2384,6 +2388,31 @@
             let exported = rawHtml.replace(markerRegex, replacement);
             // Clean out any injected canvas inside #canvas-container
             exported = exported.replace(/<div id="canvas-container">[\s\S]*?<\/div>/, '<div id="canvas-container"></div>');
+
+            // The exported file may be moved anywhere (e.g. Downloads/Desktop), so
+            // point module/font/MediaPipe URLs back at the deployed site. GitHub
+            // Pages serves these with permissive CORS, making the file work from
+            // file:// as long as the viewer is online.
+            const base = new URL('./', window.location.href).href;
+            const exportImportMap = {
+                imports: {
+                    'three': base + 'vendor/three.module.js',
+                    'three/addons/': base + 'vendor/jsm/',
+                    '@mediapipe/tasks-vision': base + 'vendor/mediapipe/vision_bundle.mjs'
+                }
+            };
+            exported = exported.replace(
+                /<script type="importmap">[\s\S]*?<\/script>/,
+                `<script type="importmap">\n${JSON.stringify(exportImportMap, null, 2)}\n<\/script>`
+            );
+            exported = exported.replace(
+                '<head>',
+                `<head>\n    <script>window.__TREE_ASSET_BASE__ = ${JSON.stringify(base)};<\/script>`
+            );
+            exported = exported.replace(
+                /<link rel="stylesheet" href="\.\/vendor\/fonts\/fonts\.css">/,
+                `<link rel="stylesheet" href="${base}vendor/fonts/fonts.css">`
+            );
 
             const blob = new Blob([exported], { type: 'text/html;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -2485,8 +2514,18 @@
         // =========================================================================
         // SCALE-INVARIANT MEDIAPIPE HAND GESTURE RECOGNITION (GPU + CPU Fallback)
         // =========================================================================
-        const WASM_BASE_PATH = new URL('./vendor/mediapipe/wasm', window.location.href).href;
-        const HAND_MODEL_URL = new URL('./vendor/hand_landmarker.task', window.location.href).href;
+        const ASSET_BASE = window.__TREE_ASSET_BASE__ || new URL('./', window.location.href).href;
+        const WASM_BASE_PATH = new URL('vendor/mediapipe/wasm', ASSET_BASE).href;
+        const HAND_MODEL_URL = new URL('vendor/hand_landmarker.task', ASSET_BASE).href;
+        let FilesetResolver = null;
+        let HandLandmarker = null;
+        async function ensureMediaPipe() {
+            if (!HandLandmarker || !FilesetResolver) {
+                const mp = await import('@mediapipe/tasks-vision');
+                FilesetResolver = mp.FilesetResolver;
+                HandLandmarker = mp.HandLandmarker;
+            }
+        }
         let handLandmarkerPromise = null;
         let handLandmarkerDelegate = null;
         let switchingToCpu = false;
@@ -2529,6 +2568,7 @@
             if (handLandmarker) return Promise.resolve(handLandmarker);
             if (!handLandmarkerPromise) {
                 handLandmarkerPromise = (async () => {
+                    await ensureMediaPipe();
                     const vision = await FilesetResolver.forVisionTasks(WASM_BASE_PATH);
                     const lm = await createHandLandmarkerWithFallback(vision);
                     handLandmarker = lm;
@@ -2545,6 +2585,7 @@
             if (switchingToCpu || handLandmarkerDelegate === 'CPU') return;
             switchingToCpu = true;
             try {
+                await ensureMediaPipe();
                 console.warn('Hand detection failed on GPU; switching to CPU delegate');
                 const vision = await FilesetResolver.forVisionTasks(WASM_BASE_PATH);
                 handLandmarker = await HandLandmarker.createFromOptions(vision, {
