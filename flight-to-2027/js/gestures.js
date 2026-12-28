@@ -69,7 +69,8 @@ export class HandGestureController {
   }
 
   async toggle() {
-    if (this.active || this.loading) {
+    if (this.loading) return true;
+    if (this.active) {
       this.stop();
       return false;
     }
