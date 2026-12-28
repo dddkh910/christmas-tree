@@ -344,6 +344,12 @@ class FPVFireworksApp {
 
     this.el.btnGesture.addEventListener('click', async () => {
       this._tryStartMusic(true);
+      const starting = !this.gestures.active && !this.gestures.loading;
+      if (starting) {
+        this.el.btnGesture.classList.add('active');
+        this.el.gesturePip.classList.add('active');
+        document.body.classList.add('gesture-active');
+      }
       const ok = await this.gestures.toggle();
       this.el.btnGesture.classList.toggle('active', ok);
       this.el.gesturePip.classList.toggle('active', ok);
