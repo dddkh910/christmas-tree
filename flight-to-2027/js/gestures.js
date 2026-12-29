@@ -127,7 +127,7 @@ export class HandGestureController {
       await this.videoEl.play();
       if (token !== this._token) return false;
 
-      this.onStatus('摄像头已开启，正在启动后台本地手势引擎...', 'info');
+      this.onStatus('摄像头已打开 · 首次加载手势模型约需 10-30 秒，请稍候...', 'info');
 
       // 2) Launch local offline Web Worker HandLandmarker (discrete GPU -> GPU; iGPU/mobile -> CPU worker to eliminate WebGL2 contention!)
       const detector = await openDetector({ preferCpu: this.preferCpuWorker() });
