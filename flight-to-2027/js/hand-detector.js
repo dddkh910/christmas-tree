@@ -19,7 +19,7 @@ export async function openDetector(opts = {}) {
       });
     }
     try {
-      worker = new Worker(new URL('./hand-worker.js', import.meta.url));
+      worker = new Worker(new URL('./hand-worker.js?v=20261229b', import.meta.url));
       worker.onmessage = ({ data }) => finish(data.error && new Error(data.error), data);
       worker.onerror = () => finish(new Error('后台识别不可用'));
       const init = await call({ preferCpu }, [], 90000);
