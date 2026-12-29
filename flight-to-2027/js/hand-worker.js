@@ -3,7 +3,7 @@ let delegate = 'CPU';
 self.onmessage = async ({ data }) => {
   try {
     if (!detector) {
-      const { loadHandModel } = await import('./hand-model.js');
+      const { loadHandModel } = await import('./hand-model.js?v=20261229b');
       const loaded = await loadHandModel(true, !!data?.preferCpu);
       detector = loaded.detector;
       delegate = loaded.delegate;
