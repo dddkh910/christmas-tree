@@ -22,7 +22,7 @@ export async function openDetector(opts = {}) {
       worker = new Worker(new URL('./hand-worker.js', import.meta.url));
       worker.onmessage = ({ data }) => finish(data.error && new Error(data.error), data);
       worker.onerror = () => finish(new Error('后台识别不可用'));
-      const init = await call({ preferCpu }, [], 14000);
+      const init = await call({ preferCpu }, [], 90000);
       const delegate = init?.delegate || (preferCpu ? 'CPU' : 'GPU');
       return {
         mode: 'worker',
